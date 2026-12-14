@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Fetch & APIs</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f3f4f8;
+      color: #1f2937;
+    }
+    header {
+      background: #4f46e5;
+      color: #fff;
+      padding: 24px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    header p { margin: 0; opacity: 0.85; font-size: 0.95rem; }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+    button {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:disabled { background: #a5a3f0; cursor: not-allowed; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card .id {
+      align-self: flex-start;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1rem;
+      text-transform: capitalize;
+      line-height: 1.35;
+    }
+    .card p { margin: 0; font-size: 0.9rem; color: #4b5563; line-height: 1.5; }
+    .card .user { font-size: 0.8rem; color: #6b7280; margin-top: auto; }
+    .loading {
+      text-align: center;
+      padding: 60px 0;
+      color: #6b7280;
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #e5e7eb;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .skeleton {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      height: 150px;
+      background-image: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1> JS Fetch &amp; APIs</h1>
+    <p>Data from JSONPlaceholder rendered as cards</p>
+  </header>
+  <main>
+    <div class="toolbar">
+      <button id="reloadBtn">Reload</button>
+    </div>
+    <div id="content"></div>
+  </main>
+  <script>
+    const API_URL = "https://jsonplaceholder.typicode.com/posts?_limit=12";
+    const content = document.getElementById("content");
+    const reloadBtn = document.getElementById("reloadBtn");
+    function showLoading() {
+      content.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Loading posts...</p>
+        </div>
+        <div class="grid">
+          ${Array.from({ length: 6 }, () => '<div class="skeleton"></div>').join("")}
+        </div>`;
+    }
+    function showError(message) {
+      content.innerHTML = `<div class="error">${message}</div>`;
+    }
+    function escapeHTML(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    function renderCards(posts) {
+      const cards = posts.map(post => `
+        <article class="card">
+          <span class="id">Post #${post.id}</span>
+          <h3>${escapeHTML(post.title)}</h3>
+          <p>${escapeHTML(post.body)}</p>
+          <span class="user">User ID: ${post.userId}</span>
+        </article>
+      `).join("");
+      content.innerHTML = `<div class="grid">${cards}</div>`;
+    }
+    async function loadPosts() {
+      reloadBtn.disabled = true;
+      showLoading();
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+          throw new Error(`Server responded with status ${response.status}`);
+        }
+        const posts = await response.json();
+        renderCards(posts);
+      } catch (error) {
+        showError(`Failed to load data: ${error.message}`);
+      } finally {
+        reloadBtn.disabled = false;
+      }
+    }
+    reloadBtn.addEventListener("click", loadPosts);
+    loadPosts();
+  </script>
+</body>
+</html>
